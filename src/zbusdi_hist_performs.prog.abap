@@ -63,6 +63,10 @@ FORM seleciona_dados .
   vl_data = sy-datum - 100. "ajuste Dorian 28/05/24 - De 185 dias para 100 dias
 *<DERK902466>
   DATA: l_netwr LIKE vbak-netwr.
+* Auxiliares de cálculo - os campos do arquivo são texto (sem separador de milhar)
+  DATA: lv_qtde_vendida  TYPE p LENGTH 8 DECIMALS 2,
+        lv_qtde_cortada  TYPE p LENGTH 8 DECIMALS 2,
+        lv_desc_aplicado TYPE p LENGTH 8 DECIMALS 2.
 *</DERK902466>
 
 * PRIMEIRO ARQUIVO A SER GERADO
@@ -330,12 +334,15 @@ FORM seleciona_dados .
 *** DNP - 09/09/2009 - Subi o cálculo deste campo LOOP at VBAP
 *    L_NETWR          = WA_VBAP-NETWR + WA_VBAP-MWSBP.
     WRITE l_netwr TO wa_arq01-netwr NO-GROUPING.
+    CONDENSE wa_arq01-netwr.
 *</DERK902466>
     wa_arq01-bstkd_e = wa_vbkd-bstkd_e.
     wa_arq01-zterm   = wa_vbkd-zterm.
 *    CONCATENATE wa_vbkd-inco1 wa_vbkd-inco2 INTO wa_arq01-incos SEPARATED BY space.
     wa_arq01-incos   = wa_vbkd-inco1.
-    wa_arq01-rfwrt   = wa_vbfa-rfwrt.
+*    wa_arq01-rfwrt   = wa_vbfa-rfwrt.
+    WRITE wa_vbfa-rfwrt TO wa_arq01-rfwrt NO-GROUPING.
+    CONDENSE wa_arq01-rfwrt.
     wa_arq01-vbeln   = wa_vbak-vbeln.
     wa_arq01-kunnr   = wa_vbak-kunnr.
     CONCATENATE wa_vbak-audat+6(2) wa_vbak-audat+4(2) wa_vbak-audat+0(4) INTO wa_arq01-bstdk.
@@ -377,7 +384,7 @@ FORM seleciona_dados .
 
 *<DERK902296>
 * a)  Quantidade vendida
-        wa_arq02-qtde_vendida = wa_vbap-kwmeng.
+        lv_qtde_vendida = wa_vbap-kwmeng.
 
         CONCATENATE wa_vbap-vbeln wa_vbap-posnr INTO v_name.
 
@@ -414,10 +421,10 @@ FORM seleciona_dados .
 
         IF htype EQ 'NUMC'.
           REPLACE ',' WITH '.' INTO wa_tline-tdline.
-          MOVE: wa_tline-tdline  TO wa_arq02-qtde_cortada.
+          MOVE: wa_tline-tdline  TO lv_qtde_cortada.
         ELSE.
           REPLACE ',' WITH '.' INTO wa_tline-tdline.
-          MOVE: 0                TO wa_arq02-qtde_cortada.
+          MOVE: 0                TO lv_qtde_cortada.
         ENDIF.
 
 
@@ -430,13 +437,13 @@ FORM seleciona_dados .
 *        ENDIF.
 
 * b)  Quantidade cortada - itens de pedido
-        IF wa_arq02-qtde_cortada NE wa_arq02-qtde_vendida.
-          wa_arq02-qtde_cortada  = wa_arq02-qtde_cortada - wa_arq02-qtde_vendida.
-          IF wa_arq02-qtde_cortada < 0.
-            wa_arq02-qtde_cortada = wa_arq02-qtde_cortada * -1.
+        IF lv_qtde_cortada NE lv_qtde_vendida.
+          lv_qtde_cortada  = lv_qtde_cortada - lv_qtde_vendida.
+          IF lv_qtde_cortada < 0.
+            lv_qtde_cortada = lv_qtde_cortada * -1.
           ENDIF.
         ELSE.
-          CLEAR wa_arq02-qtde_cortada.
+          CLEAR lv_qtde_cortada.
         ENDIF.
 
 *     Quantidade bonificada
@@ -494,7 +501,14 @@ FORM seleciona_dados .
 
         ENDIF. "ti_konv[] IS NOT INITIAL
 
-        wa_arq02-desc_aplicado = v_desc_a + v_desc_b + v_desc_c.
+        lv_desc_aplicado = v_desc_a + v_desc_b + v_desc_c.
+* Grava quantidades e desconto sem separador de milhar
+        WRITE lv_qtde_vendida  TO wa_arq02-qtde_vendida  NO-GROUPING.
+        WRITE lv_qtde_cortada  TO wa_arq02-qtde_cortada  NO-GROUPING.
+        WRITE lv_desc_aplicado TO wa_arq02-desc_aplicado NO-GROUPING.
+        CONDENSE: wa_arq02-qtde_vendida,
+                  wa_arq02-qtde_cortada,
+                  wa_arq02-desc_aplicado.
 *** DNP - 09/09/2009 - Inclusão de Impostos - Início
         CLEAR: l_netwr.
         l_netwr =  wa_vbap-netwr + wa_vbap-mwsbp.
@@ -505,6 +519,7 @@ FORM seleciona_dados .
         ENDIF.
 *        WRITE WA_VBAP-NETWR TO WA_ARQ02-VALOR_VENDA NO-GROUPING.
         WRITE l_netwr TO wa_arq02-valor_venda NO-GROUPING.
+        CONDENSE wa_arq02-valor_venda.
 *** DNP - 09/09/2009 - Inclusão de Impostos - Fim
         READ TABLE ti_vbep INTO wa_vbep
           WITH KEY vbeln = wa_vbap-vbeln
@@ -523,7 +538,8 @@ FORM seleciona_dados .
         CLEAR: wa_tline,  wa_vbap,
                wa_konv,   wa_arq02,   v_zpr0,
                v_zpr1,    v_zfob,     v_zpgt,
-               v_desc_a,  v_desc_b,   v_desc_c.
+               v_desc_a,  v_desc_b,   v_desc_c,
+               lv_qtde_vendida, lv_qtde_cortada, lv_desc_aplicado.
         REFRESH ti_tline.
 
 *      ENDIF.

@@ -105,7 +105,7 @@ TYPES:  BEGIN OF ty_arq01,
           gbstk   TYPE c LENGTH 30,
 *<DERK902466/DERK902562>
           netwr   TYPE c LENGTH 30,
-          rfwrt   TYPE vbfa-rfwrt, "valor faturado
+          rfwrt   TYPE c LENGTH 30, "valor faturado - sem separador de milhar
           bstdk   TYPE c LENGTH 8,  "vbkd-bstdk,
           vdatu   TYPE c LENGTH 8,  " vbak-vdatu,
 *</DERK902466/DERK902562>
@@ -121,12 +121,12 @@ TYPES: BEGIN OF ty_arq02,
           vbeln         TYPE c LENGTH 30,
           matnr         TYPE c LENGTH 30,
           arktx         TYPE c LENGTH 100,
-          qtde_vendida  TYPE p LENGTH 8 DECIMALS 2,
+          qtde_vendida  TYPE c LENGTH 30, "sem separador de milhar
 *<DERK902268>
           qtde_bonif    TYPE c,
 *</DERK902268>
-          qtde_cortada  TYPE p LENGTH 8 DECIMALS 2,
-          desc_aplicado TYPE p LENGTH 8 DECIMALS 2,
+          qtde_cortada  TYPE c LENGTH 30, "sem separador de milhar
+          desc_aplicado TYPE c LENGTH 30, "sem separador de milhar
           valor_venda   TYPE c LENGTH 30,
           cod_pgto      TYPE c,
           data_entrega  TYPE rv45a-etdat,
